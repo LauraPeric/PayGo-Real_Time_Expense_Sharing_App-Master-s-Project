@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState } from "react";
 import {
   StyleSheet,
   Text,
@@ -8,28 +8,29 @@ import {
   Alert,
   KeyboardAvoidingView,
   Platform,
-} from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import { useAuth } from '../context/AuthContext';
+} from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { useAuth } from "../context/AuthContext";
+import { COLORS } from "../constants/colors";
 
 export default function AuthScreen({ route, navigation }: any) {
-  const initialMode = route?.params?.mode || 'register';
-  const [isRegister, setIsRegister] = useState(initialMode === 'register');
+  const initialMode = route?.params?.mode || "register";
+  const [isRegister, setIsRegister] = useState(initialMode === "register");
 
-  const [email, setEmail] = useState('');
-  const [username, setUsername] = useState('');
-  const [password, setPassword] = useState('');
+  const [email, setEmail] = useState("");
+  const [username, setUsername] = useState("");
+  const [password, setPassword] = useState("");
 
   const { login } = useAuth();
 
   const handleSubmit = () => {
     if (!email.trim() || !password.trim()) {
-      Alert.alert('Greška', 'Molimo ispuni sva obavezna polja.');
+      Alert.alert("Greška", "Molimo ispuni sva obavezna polja.");
       return;
     }
 
     if (isRegister && !username.trim()) {
-      Alert.alert('Greška', 'Unesi korisničko ime (username).');
+      Alert.alert("Greška", "Unesi korisničko ime (username).");
       return;
     }
 
@@ -40,20 +41,16 @@ export default function AuthScreen({ route, navigation }: any) {
   return (
     <SafeAreaView style={styles.container}>
       <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        behavior={Platform.OS === "ios" ? "padding" : undefined}
         style={styles.inner}
       >
-        <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton}>
-          <Text style={styles.backText}>← Natrag</Text>
-        </TouchableOpacity>
-
         <Text style={styles.title}>
-          {isRegister ? 'Kreiraj račun' : 'Dobrodošao natrag'}
+          {isRegister ? "Kreiraj račun" : "Dobrodošao natrag"}
         </Text>
         <Text style={styles.subtitle}>
           {isRegister
-            ? 'Unesi svoje podatke za početak korištenja PayGo aplikacije.'
-            : 'Prijavi se u svoj PayGo račun.'}
+            ? "Unesi svoje podatke za početak korištenja PayGo aplikacije."
+            : "Prijavi se u svoj PayGo račun."}
         </Text>
 
         <View style={styles.form}>
@@ -61,7 +58,7 @@ export default function AuthScreen({ route, navigation }: any) {
           <TextInput
             style={styles.input}
             placeholder="ime@primjer.com"
-            placeholderTextColor="#A0A6B5"
+            placeholderTextColor={COLORS.textHint}
             keyboardType="email-address"
             autoCapitalize="none"
             value={email}
@@ -74,7 +71,7 @@ export default function AuthScreen({ route, navigation }: any) {
               <TextInput
                 style={styles.input}
                 placeholder="npr. marko99"
-                placeholderTextColor="#A0A6B5"
+                placeholderTextColor={COLORS.textHint}
                 autoCapitalize="none"
                 value={username}
                 onChangeText={setUsername}
@@ -86,7 +83,7 @@ export default function AuthScreen({ route, navigation }: any) {
           <TextInput
             style={styles.input}
             placeholder="••••••••"
-            placeholderTextColor="#A0A6B5"
+            placeholderTextColor={COLORS.textHint}
             secureTextEntry
             value={password}
             onChangeText={setPassword}
@@ -94,7 +91,7 @@ export default function AuthScreen({ route, navigation }: any) {
 
           <TouchableOpacity style={styles.submitButton} onPress={handleSubmit}>
             <Text style={styles.submitButtonText}>
-              {isRegister ? 'Registriraj se' : 'Prijavi se'}
+              {isRegister ? "Registriraj se" : "Prijavi se"}
             </Text>
           </TouchableOpacity>
         </View>
@@ -105,8 +102,8 @@ export default function AuthScreen({ route, navigation }: any) {
         >
           <Text style={styles.switchModeText}>
             {isRegister
-              ? 'Već imaš račun? Prijavi se'
-              : 'Nemaš račun? Registriraj se'}
+              ? "Već imaš račun? Prijavi se"
+              : "Nemaš račun? Registriraj se"}
           </Text>
         </TouchableOpacity>
       </KeyboardAvoidingView>
@@ -117,28 +114,20 @@ export default function AuthScreen({ route, navigation }: any) {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#F8F9FC',
+    backgroundColor: COLORS.background,
   },
   inner: {
     flex: 1,
     padding: 24,
   },
-  backButton: {
-    marginBottom: 20,
-  },
-  backText: {
-    color: '#3157D5',
-    fontSize: 16,
-    fontWeight: '600',
-  },
   title: {
     fontSize: 28,
-    fontWeight: 'bold',
-    color: '#20263A',
+    fontWeight: "bold",
+    color: COLORS.textPrimary,
   },
   subtitle: {
     fontSize: 14,
-    color: '#858B9C',
+    color: COLORS.textSecondary,
     marginTop: 8,
     marginBottom: 30,
   },
@@ -147,39 +136,39 @@ const styles = StyleSheet.create({
   },
   label: {
     fontSize: 14,
-    fontWeight: '600',
-    color: '#20263A',
+    fontWeight: "600",
+    color: COLORS.textPrimary,
     marginBottom: -6,
   },
   input: {
-    backgroundColor: '#FFFFFF',
+    backgroundColor: COLORS.surface,
     borderWidth: 1,
-    borderColor: '#DCE1EF',
+    borderColor: COLORS.borderInput,
     borderRadius: 12,
     paddingHorizontal: 16,
     paddingVertical: 14,
     fontSize: 15,
-    color: '#20263A',
+    color: COLORS.textPrimary,
   },
   submitButton: {
-    backgroundColor: '#3157D5',
+    backgroundColor: COLORS.primary,
     paddingVertical: 16,
     borderRadius: 14,
-    alignItems: 'center',
+    alignItems: "center",
     marginTop: 12,
   },
   submitButtonText: {
-    color: '#FFFFFF',
+    color: COLORS.textWhite,
     fontSize: 16,
-    fontWeight: 'bold',
+    fontWeight: "bold",
   },
   switchMode: {
     marginTop: 24,
-    alignItems: 'center',
+    alignItems: "center",
   },
   switchModeText: {
-    color: '#3157D5',
+    color: COLORS.primary,
     fontSize: 14,
-    fontWeight: '600',
+    fontWeight: "600",
   },
 });

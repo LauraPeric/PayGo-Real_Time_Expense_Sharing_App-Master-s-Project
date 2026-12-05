@@ -1,40 +1,59 @@
-import React, { createContext, useState, useContext } from 'react';
-import { useAuth } from './AuthContext';
+import React, { createContext, useState, useContext } from "react";
+import { useAuth } from "./AuthContext";
 import {
   Expense,
   ChatMessage,
   ReceiptSource,
   ReceiptScanJob,
-  Trip, 
-  TripsContextType
-} from '../types/index';
+  Trip,
+  TripsContextType,
+  Currency,
+} from "../types/index";
 
 const TripsContext = createContext<TripsContextType>({
   trips: [],
-  addTrip: () => '',
+  addTrip: () => "",
   addMemberToTrip: () => false,
   addExpenseToTrip: () => {},
   addMessageToTrip: () => {},
   submitReceiptForAiReview: async () => null,
+  archiveTrip: () => {},
+  deleteTrip: () => {},
 });
 
-export const TripsProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+export const TripsProvider: React.FC<{ children: React.ReactNode }> = ({
+  children,
+}) => {
   const { user } = useAuth();
   const [trips, setTrips] = useState<Trip[]>([]);
 
-  const addTrip = (name: string, description: string, currency: 'EUR' | 'USD'): string => {
-    const currentUserName = user?.username || 'Ti';
+  const addTrip = (
+    name: string,
+    description: string,
+    currency: Currency,
+    initialMembers: string[] = [],
+  ): string => {
+    const currentUserName = user?.username || "Ti";
     const newId = Date.now().toString();
+
+    const normalizedInitial = initialMembers
+      .map((m) => m.trim().replace(/^@/, ""))
+      .filter(Boolean);
+
+    const members = Array.from(
+      new Set([currentUserName, ...normalizedInitial]),
+    );
 
     const newTrip: Trip = {
       id: newId,
       name: name.trim(),
       description: description.trim(),
       currency,
-      members: [currentUserName],
+      members,
       expenses: [],
       messages: [],
       receiptScans: [],
+      archived: false,
     };
 
     setTrips((prev) => [newTrip, ...prev]);
@@ -42,7 +61,7 @@ export const TripsProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   };
 
   const addMemberToTrip = (tripId: string, username: string): boolean => {
-    const cleanUsername = username.trim().replace(/^@/, '');
+    const cleanUsername = username.trim().replace(/^@/, "");
     if (!cleanUsername) return false;
 
     let added = false;
@@ -55,7 +74,7 @@ export const TripsProvider: React.FC<{ children: React.ReactNode }> = ({ childre
           ...trip,
           members: [...trip.members, cleanUsername],
         };
-      })
+      }),
     );
     return added;
   };
@@ -64,7 +83,7 @@ export const TripsProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     tripId: string,
     title: string,
     amount: number,
-    paidBy: string
+    paidBy: string,
   ) => {
     if (!title.trim() || isNaN(amount) || amount <= 0) return;
 
@@ -72,8 +91,8 @@ export const TripsProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       id: Date.now().toString(),
       title: title.trim(),
       amount,
-      paidBy: paidBy || user?.username || 'Ti',
-      date: new Date().toLocaleDateString('hr-HR'),
+      paidBy: paidBy || user?.username || "Ti",
+      date: new Date().toLocaleDateString("hr-HR"),
     };
 
     setTrips((prev) =>
@@ -83,7 +102,7 @@ export const TripsProvider: React.FC<{ children: React.ReactNode }> = ({ childre
           ...trip,
           expenses: [newExpense, ...trip.expenses],
         };
-      })
+      }),
     );
   };
 
@@ -93,11 +112,11 @@ export const TripsProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
     const newMessage: ChatMessage = {
       id: Date.now().toString(),
-      sender: user?.username || 'Ti',
+      sender: user?.username || "Ti",
       text: trimmed,
-      createdAt: new Date().toLocaleTimeString('hr-HR', {
-        hour: '2-digit',
-        minute: '2-digit',
+      createdAt: new Date().toLocaleTimeString("hr-HR", {
+        hour: "2-digit",
+        minute: "2-digit",
       }),
     };
 
@@ -108,15 +127,14 @@ export const TripsProvider: React.FC<{ children: React.ReactNode }> = ({ childre
           ...trip,
           messages: [...trip.messages, newMessage],
         };
-      })
+      }),
     );
   };
 
-  // pokrece zasebnu obradu slike racuna za AI pregled
   const submitReceiptForAiReview = async (
     tripId: string,
     imageUri: string,
-    source: ReceiptSource
+    source: ReceiptSource,
   ): Promise<ReceiptScanJob | null> => {
     if (!imageUri) return null;
 
@@ -124,13 +142,13 @@ export const TripsProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     const newJob: ReceiptScanJob = {
       id: jobId,
       tripId,
-      uploadedBy: user?.username || 'Ti',
+      uploadedBy: user?.username || "Ti",
       source,
       imageUri,
-      status: 'analyzing',
-      createdAt: new Date().toLocaleTimeString('hr-HR', {
-        hour: '2-digit',
-        minute: '2-digit',
+      status: "analyzing",
+      createdAt: new Date().toLocaleTimeString("hr-HR", {
+        hour: "2-digit",
+        minute: "2-digit",
       }),
     };
 
@@ -141,15 +159,14 @@ export const TripsProvider: React.FC<{ children: React.ReactNode }> = ({ childre
           ...trip,
           receiptScans: [newJob, ...trip.receiptScans],
         };
-      })
+      }),
     );
 
-    // kasnije ce bit backend poziv
     await new Promise((resolve) => setTimeout(resolve, 600));
 
     const completedJob: ReceiptScanJob = {
       ...newJob,
-      status: 'reviewed',
+      status: "reviewed",
     };
 
     setTrips((prev) =>
@@ -158,13 +175,25 @@ export const TripsProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         return {
           ...trip,
           receiptScans: trip.receiptScans.map((item) =>
-            item.id === jobId ? completedJob : item
+            item.id === jobId ? completedJob : item,
           ),
         };
-      })
+      }),
     );
 
     return completedJob;
+  };
+
+  const archiveTrip = (tripId: string) => {
+    setTrips((prev) =>
+      prev.map((trip) =>
+        trip.id === tripId ? { ...trip, archived: !trip.archived } : trip,
+      ),
+    );
+  };
+
+  const deleteTrip = (tripId: string) => {
+    setTrips((prev) => prev.filter((trip) => trip.id !== tripId));
   };
 
   return (
@@ -176,6 +205,8 @@ export const TripsProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         addExpenseToTrip,
         addMessageToTrip,
         submitReceiptForAiReview,
+        archiveTrip,
+        deleteTrip,
       }}
     >
       {children}

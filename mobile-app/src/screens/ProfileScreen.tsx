@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState } from "react";
 import {
   StyleSheet,
   Text,
@@ -8,29 +8,29 @@ import {
   Modal,
   TextInput,
   Alert,
-} from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import { useAuth } from '../context/AuthContext';
+} from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { useAuth } from "../context/AuthContext";
+import { COLORS } from "../constants/colors";
 
 export default function ProfileScreen() {
   const { user, logout } = useAuth();
 
-  // stanja uredivanja placanja
   const [modalVisible, setModalVisible] = useState(false);
-  const [iban, setIban] = useState('');
-  const [keksPay, setKeksPay] = useState('');
-  const [savedIban, setSavedIban] = useState('');
-  const [savedKeks, setSavedKeks] = useState('');
+  const [iban, setIban] = useState("");
+  const [keksPay, setKeksPay] = useState("");
+  const [savedIban, setSavedIban] = useState("");
+  const [savedKeks, setSavedKeks] = useState("");
 
   const handleSavePayment = () => {
     setSavedIban(iban);
     setSavedKeks(keksPay);
     setModalVisible(false);
-    Alert.alert('Uspjeh', 'Načini plaćanja su uspješno spremljeni!');
+    Alert.alert("Uspjeh", "Načini plaćanja su uspješno spremljeni!");
   };
 
   return (
-    <SafeAreaView style={styles.container} edges={['top']}>
+    <SafeAreaView style={styles.container} edges={["top"]}>
       <ScrollView contentContainerStyle={styles.scroll}>
         <Text style={styles.title}>Moj profil</Text>
 
@@ -39,31 +39,55 @@ export default function ProfileScreen() {
         </View>
 
         {/*pravi korisnik*/}
-        <Text style={styles.name}>{user?.username || 'PayGo korisnik'}</Text>
-        <Text style={styles.username}>{user?.email || '@username'}</Text>
+        <Text style={styles.name}>{user?.username || "PayGo korisnik"}</Text>
+        <Text style={styles.username}>{user?.email || "@username"}</Text>
 
         <View style={styles.section}>
-          <TouchableOpacity style={styles.itemRow} onPress={() => Alert.alert('Osobni podaci', `Email: ${user?.email}\nKorisničko ime: ${user?.username}`)}>
+          <TouchableOpacity
+            style={styles.itemRow}
+            onPress={() =>
+              Alert.alert(
+                "Osobni podaci",
+                `Email: ${user?.email}\nKorisničko ime: ${user?.username}`,
+              )
+            }
+          >
             <Text style={styles.item}>Osobni podaci</Text>
             <Text style={styles.arrow}>›</Text>
           </TouchableOpacity>
 
-          <TouchableOpacity style={styles.itemRow} onPress={() => setModalVisible(true)}>
+          <TouchableOpacity
+            style={styles.itemRow}
+            onPress={() => setModalVisible(true)}
+          >
             <View>
               <Text style={styles.item}>Načini plaćanja</Text>
-              {(savedIban || savedKeks) ? (
+              {savedIban || savedKeks ? (
                 <Text style={styles.subItemText}>Konfigurirano</Text>
               ) : null}
             </View>
             <Text style={styles.arrow}>›</Text>
           </TouchableOpacity>
 
-          <TouchableOpacity style={styles.itemRow} onPress={() => Alert.alert('Moj QR kod', 'Ovdje će se generirati QR kod za brzo prebacivanje novca.')}>
+          <TouchableOpacity
+            style={styles.itemRow}
+            onPress={() =>
+              Alert.alert(
+                "Moj QR kod",
+                "Ovdje će se generirati QR kod za brzo prebacivanje novca.",
+              )
+            }
+          >
             <Text style={styles.item}>Moj QR kod</Text>
             <Text style={styles.arrow}>›</Text>
           </TouchableOpacity>
 
-          <TouchableOpacity style={styles.itemRow} onPress={() => Alert.alert('Postavke', 'Postavke aplikacije uskoro.')}>
+          <TouchableOpacity
+            style={styles.itemRow}
+            onPress={() =>
+              Alert.alert("Postavke", "Postavke aplikacije uskoro.")
+            }
+          >
             <Text style={styles.item}>Postavke</Text>
             <Text style={styles.arrow}>›</Text>
           </TouchableOpacity>
@@ -79,13 +103,16 @@ export default function ProfileScreen() {
         <View style={styles.modalOverlay}>
           <View style={styles.modalContent}>
             <Text style={styles.modalTitle}>Načini plaćanja</Text>
-            <Text style={styles.modalSubtitle}>Unesi podatke preko kojih ti prijatelji mogu slati novac za troškove.</Text>
+            <Text style={styles.modalSubtitle}>
+              Unesi podatke preko kojih ti prijatelji mogu slati novac za
+              troškove.
+            </Text>
 
             <Text style={styles.label}>IBAN (Bankovni račun)</Text>
             <TextInput
               style={styles.input}
               placeholder="HR1234567890123456789"
-              placeholderTextColor="#A0A6B5"
+              placeholderTextColor={COLORS.textHint}
               value={iban}
               onChangeText={setIban}
             />
@@ -94,16 +121,22 @@ export default function ProfileScreen() {
             <TextInput
               style={styles.input}
               placeholder="+385 91 123 4567"
-              placeholderTextColor="#A0A6B5"
+              placeholderTextColor={COLORS.textHint}
               value={keksPay}
               onChangeText={setKeksPay}
             />
 
             <View style={styles.modalButtons}>
-              <TouchableOpacity style={styles.cancelButton} onPress={() => setModalVisible(false)}>
+              <TouchableOpacity
+                style={styles.cancelButton}
+                onPress={() => setModalVisible(false)}
+              >
                 <Text style={styles.cancelButtonText}>Odustani</Text>
               </TouchableOpacity>
-              <TouchableOpacity style={styles.saveButton} onPress={handleSavePayment}>
+              <TouchableOpacity
+                style={styles.saveButton}
+                onPress={handleSavePayment}
+              >
                 <Text style={styles.saveButtonText}>Spremi</Text>
               </TouchableOpacity>
             </View>
@@ -117,7 +150,7 @@ export default function ProfileScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#F8F9FC',
+    backgroundColor: COLORS.background,
   },
   scroll: {
     padding: 24,
@@ -125,83 +158,83 @@ const styles = StyleSheet.create({
   },
   title: {
     fontSize: 28,
-    fontWeight: 'bold',
-    color: '#20263A',
+    fontWeight: "bold",
+    color: COLORS.textPrimary,
   },
   avatar: {
-    alignSelf: 'center',
+    alignSelf: "center",
     marginTop: 35,
     width: 90,
     height: 90,
     borderRadius: 45,
-    backgroundColor: '#E9EDFA',
-    justifyContent: 'center',
-    alignItems: 'center',
+    backgroundColor: COLORS.primarySoft,
+    justifyContent: "center",
+    alignItems: "center",
   },
   avatarText: {
     fontSize: 40,
   },
   name: {
-    textAlign: 'center',
+    textAlign: "center",
     fontSize: 20,
-    fontWeight: 'bold',
-    color: '#20263A',
+    fontWeight: "bold",
+    color: COLORS.textPrimary,
     marginTop: 15,
   },
   username: {
-    textAlign: 'center',
-    color: '#858B9C',
+    textAlign: "center",
+    color: COLORS.textSecondary,
     marginTop: 5,
   },
   section: {
     marginTop: 30,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: COLORS.surface,
     borderRadius: 15,
     paddingHorizontal: 18,
     borderWidth: 1,
-    borderColor: '#ECEEF3',
+    borderColor: COLORS.border,
   },
   itemRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
     paddingVertical: 19,
     borderBottomWidth: 1,
-    borderBottomColor: '#ECEEF3',
+    borderBottomColor: COLORS.border,
   },
   item: {
     fontSize: 15,
-    color: '#20263A',
-    fontWeight: '500',
+    color: COLORS.textPrimary,
+    fontWeight: "500",
   },
   subItemText: {
     fontSize: 12,
-    color: '#3157D5',
+    color: COLORS.primary,
     marginTop: 2,
   },
   arrow: {
     fontSize: 18,
-    color: '#858B9C',
+    color: COLORS.textSecondary,
   },
   logoutButton: {
     marginTop: 30,
-    backgroundColor: '#FFE5E5',
+    backgroundColor: COLORS.dangerSoft,
     paddingVertical: 15,
     borderRadius: 14,
-    alignItems: 'center',
+    alignItems: "center",
   },
   logoutText: {
-    color: '#D93838',
+    color: COLORS.danger,
     fontSize: 16,
-    fontWeight: 'bold',
+    fontWeight: "bold",
   },
   modalOverlay: {
     flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.4)',
-    justifyContent: 'flex-end',
+    backgroundColor: COLORS.overlay,
+    justifyContent: "flex-end",
   },
   modalContent: {
-    backgroundColor: '#FFFFFF',
+    backgroundColor: COLORS.surface,
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
     padding: 24,
@@ -209,57 +242,57 @@ const styles = StyleSheet.create({
   },
   modalTitle: {
     fontSize: 22,
-    fontWeight: 'bold',
-    color: '#20263A',
+    fontWeight: "bold",
+    color: COLORS.textPrimary,
   },
   modalSubtitle: {
     fontSize: 14,
-    color: '#858B9C',
+    color: COLORS.textSecondary,
     marginTop: 6,
     marginBottom: 20,
   },
   label: {
     fontSize: 13,
-    fontWeight: '600',
-    color: '#20263A',
+    fontWeight: "600",
+    color: COLORS.textPrimary,
     marginBottom: 6,
   },
   input: {
-    backgroundColor: '#F8F9FC',
+    backgroundColor: COLORS.background,
     borderWidth: 1,
-    borderColor: '#DCE1EF',
+    borderColor: COLORS.borderInput,
     borderRadius: 12,
     paddingHorizontal: 16,
     paddingVertical: 12,
     fontSize: 15,
-    color: '#20263A',
+    color: COLORS.textPrimary,
     marginBottom: 16,
   },
   modalButtons: {
-    flexDirection: 'row',
+    flexDirection: "row",
     gap: 12,
     marginTop: 10,
   },
   cancelButton: {
     flex: 1,
-    backgroundColor: '#F0F2F6',
+    backgroundColor: COLORS.surfaceMuted,
     paddingVertical: 14,
     borderRadius: 12,
-    alignItems: 'center',
+    alignItems: "center",
   },
   cancelButtonText: {
-    color: '#4E5569',
-    fontWeight: 'bold',
+    color: COLORS.textButtonMuted,
+    fontWeight: "bold",
   },
   saveButton: {
     flex: 1,
-    backgroundColor: '#3157D5',
+    backgroundColor: COLORS.primary,
     paddingVertical: 14,
     borderRadius: 12,
-    alignItems: 'center',
+    alignItems: "center",
   },
   saveButtonText: {
-    color: '#FFFFFF',
-    fontWeight: 'bold',
+    color: COLORS.textWhite,
+    fontWeight: "bold",
   },
 });

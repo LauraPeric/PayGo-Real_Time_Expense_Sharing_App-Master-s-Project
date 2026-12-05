@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState } from "react";
 import {
   StyleSheet,
   Text,
@@ -7,27 +7,40 @@ import {
   TouchableOpacity,
   ScrollView,
   Alert,
-} from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import { useTrips } from '../context/TripsContext';
+} from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { useTrips } from "../context/TripsContext";
+import { useAuth } from "../context/AuthContext";
+import { DraftTrip } from "../types/index";
+import { COLORS } from "../constants/colors";
+import { Ionicons } from "@expo/vector-icons";
 
-type AddMode = 'username' | 'qr';
+type AddMode = "username" | "qr";
 
 export default function AddMembersScreen({ route, navigation }: any) {
-  const { tripId } = route.params;
-  const { trips, addMemberToTrip } = useTrips();
+  const { tripId, draftTrip } = route.params as {
+    tripId?: string;
+    draftTrip?: DraftTrip;
+  };
+  const { trips, addTrip, addMemberToTrip } = useTrips();
+  const { user } = useAuth();
 
-  const [mode, setMode] = useState<AddMode>('username');
-  const [username, setUsername] = useState('');
+  const [mode, setMode] = useState<AddMode>("username");
+  const [username, setUsername] = useState("");
 
-  const trip = trips.find((t) => t.id === tripId);
+  const existingTrip = tripId ? trips.find((t) => t.id === tripId) : undefined;
+  const isDraftMode = !existingTrip && Boolean(draftTrip?.name?.trim());
 
-  if (!trip) {
+  const currentUserName = user?.username || "Ti";
+  const [draftMembers, setDraftMembers] = useState<string[]>([currentUserName]);
+  const [draftId] = useState<string>(() => Date.now().toString());
+
+  if (!existingTrip && !isDraftMode) {
     return (
       <SafeAreaView style={styles.container}>
         <View style={styles.centered}>
           <Text style={styles.errorText}>Grupa nije pronađena.</Text>
-          <TouchableOpacity onPress={() => navigation.navigate('MainTabs')}>
+          <TouchableOpacity onPress={() => navigation.navigate("MainTabs")}>
             <Text style={styles.linkText}>Natrag</Text>
           </TouchableOpacity>
         </View>
@@ -35,51 +48,95 @@ export default function AddMembersScreen({ route, navigation }: any) {
     );
   }
 
+  const tripName = existingTrip ? existingTrip.name : draftTrip!.name;
+  const membersList = existingTrip ? existingTrip.members : draftMembers;
+  const codeSuffix = existingTrip
+    ? existingTrip.id.slice(-6)
+    : draftId.slice(-6);
+
   const handleAddByUsername = () => {
-    const clean = username.trim().replace(/^@/, '');
+    const clean = username.trim().replace(/^@/, "");
     if (!clean) {
-      Alert.alert('Greška', 'Unesi korisničko ime.');
+      Alert.alert("Greška", "Unesi korisničko ime.");
       return;
     }
 
-    if (trip.members.includes(clean)) {
-      Alert.alert('Info', `@${clean} je već u grupi.`);
+    if (membersList.includes(clean)) {
+      Alert.alert("Info", `@${clean} je već u grupi.`);
       return;
     }
 
-    addMemberToTrip(trip.id, clean);
-    setUsername('');
+    if (existingTrip) {
+      addMemberToTrip(existingTrip.id, clean);
+    } else {
+      setDraftMembers((prev) => [...prev, clean]);
+    }
+    setUsername("");
   };
 
   const handleScanQrPlaceholder = () => {
     const scannedUsername = `clan_${Math.floor(10 + Math.random() * 89)}`;
-    addMemberToTrip(trip.id, scannedUsername);
-    Alert.alert('Dodano', `@${scannedUsername} je dodan u grupu.`);
+    if (existingTrip) {
+      addMemberToTrip(existingTrip.id, scannedUsername);
+    } else {
+      setDraftMembers((prev) =>
+        prev.includes(scannedUsername) ? prev : [...prev, scannedUsername],
+      );
+    }
+    Alert.alert("Dodano", `@${scannedUsername} je dodan u grupu.`);
+  };
+
+  const handleDiscardAndBack = () => {
+    navigation.navigate("MainTabs");
   };
 
   const handleContinueToChat = () => {
-    navigation.replace('TripDetails', { tripId: trip.id });
+    if (existingTrip) {
+      navigation.replace("TripDetails", { tripId: existingTrip.id });
+      return;
+    }
+
+    const extraMembers = draftMembers.filter((m) => m !== currentUserName);
+    const createdTripId = addTrip(
+      draftTrip!.name,
+      draftTrip!.description,
+      draftTrip!.currency,
+      extraMembers,
+    );
+
+    if (createdTripId) {
+      navigation.replace("TripDetails", { tripId: createdTripId });
+    }
   };
 
   return (
-    <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
-      <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
+    <SafeAreaView style={styles.container} edges={["top", "bottom"]}>
+      <ScrollView
+        contentContainerStyle={styles.scroll}
+        keyboardShouldPersistTaps="handled"
+      >
         <View style={styles.topBar}>
-          <TouchableOpacity onPress={() => navigation.navigate('MainTabs')}>
-            <Text style={styles.linkText}>← Putovanja</Text>
+          <TouchableOpacity
+            onPress={handleDiscardAndBack}
+            style={styles.backRow}
+            activeOpacity={0.75}
+          >
+            <Ionicons name="arrow-back" size={20} color={COLORS.primary} />
+            <Text style={styles.linkText}>Putovanja</Text>
           </TouchableOpacity>
         </View>
 
         <Text style={styles.title}>Dodaj članove</Text>
         <Text style={styles.subtitle}>
-          Grupa: <Text style={styles.bold}>{trip.name}</Text>
+          Grupa: <Text style={styles.bold}>{tripName}</Text>
         </Text>
 
-        {/* clanovi */}
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Članovi ({trip.members.length})</Text>
+          <Text style={styles.sectionTitle}>
+            Članovi ({membersList.length})
+          </Text>
           <View style={styles.chipsWrap}>
-            {trip.members.map((member) => (
+            {membersList.map((member) => (
               <View key={member} style={styles.chip}>
                 <Text style={styles.chipText}>@{member}</Text>
               </View>
@@ -87,17 +144,20 @@ export default function AddMembersScreen({ route, navigation }: any) {
           </View>
         </View>
 
-        {/* switch izmeduj vrste dodavanja clana*/}
+        {/* switch izmedu vrste dodavanja clana */}
         <View style={styles.switcher}>
           <TouchableOpacity
-            style={[styles.switchBtn, mode === 'username' && styles.switchBtnActive]}
+            style={[
+              styles.switchBtn,
+              mode === "username" && styles.switchBtnActive,
+            ]}
             activeOpacity={0.85}
-            onPress={() => setMode('username')}
+            onPress={() => setMode("username")}
           >
             <Text
               style={[
                 styles.switchText,
-                mode === 'username' && styles.switchTextActive,
+                mode === "username" && styles.switchTextActive,
               ]}
             >
               Korisničko ime
@@ -105,26 +165,29 @@ export default function AddMembersScreen({ route, navigation }: any) {
           </TouchableOpacity>
 
           <TouchableOpacity
-            style={[styles.switchBtn, mode === 'qr' && styles.switchBtnActive]}
+            style={[styles.switchBtn, mode === "qr" && styles.switchBtnActive]}
             activeOpacity={0.85}
-            onPress={() => setMode('qr')}
+            onPress={() => setMode("qr")}
           >
             <Text
-              style={[styles.switchText, mode === 'qr' && styles.switchTextActive]}
+              style={[
+                styles.switchText,
+                mode === "qr" && styles.switchTextActive,
+              ]}
             >
               QR kod
             </Text>
           </TouchableOpacity>
         </View>
 
-        {mode === 'username' ? (
+        {mode === "username" ? (
           <View style={styles.section}>
             <Text style={styles.sectionTitle}>Dodaj po korisničkom imenu</Text>
             <View style={styles.inputRow}>
               <TextInput
                 style={styles.input}
                 placeholder="npr. marko99"
-                placeholderTextColor="#A0A6B5"
+                placeholderTextColor={COLORS.textHint}
                 autoCapitalize="none"
                 autoCorrect={false}
                 value={username}
@@ -147,14 +210,16 @@ export default function AddMembersScreen({ route, navigation }: any) {
                 Drugi korisnici skeniraju ovaj kod da uđu u grupu.
               </Text>
               <View style={styles.qrBox}>
-                <Text style={styles.qrTitle}>{trip.name}</Text>
-                <Text style={styles.qrCode}>#{trip.id.slice(-6)}</Text>
+                <Text style={styles.qrTitle}>{tripName}</Text>
+                <Text style={styles.qrCode}>#{codeSuffix}</Text>
               </View>
             </View>
 
             <View style={styles.scanBlock}>
               <View style={{ flex: 1 }}>
-                <Text style={styles.sectionTitleNoMargin}>Skeniraj tuđi QR kod</Text>
+                <Text style={styles.sectionTitleNoMargin}>
+                  Skeniraj tuđi QR kod
+                </Text>
                 <Text style={styles.mutedHintLeft}>
                   Dodaj člana čiji kod očitaš.
                 </Text>
@@ -172,7 +237,10 @@ export default function AddMembersScreen({ route, navigation }: any) {
       </ScrollView>
 
       <View style={styles.footer}>
-        <TouchableOpacity style={styles.primaryBtn} onPress={handleContinueToChat}>
+        <TouchableOpacity
+          style={styles.primaryBtn}
+          onPress={handleContinueToChat}
+        >
           <Text style={styles.primaryBtnText}>Nastavi u chat</Text>
         </TouchableOpacity>
       </View>
@@ -183,7 +251,7 @@ export default function AddMembersScreen({ route, navigation }: any) {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#F8F9FC',
+    backgroundColor: COLORS.background,
   },
   scroll: {
     padding: 24,
@@ -191,73 +259,78 @@ const styles = StyleSheet.create({
   },
   centered: {
     flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
+    justifyContent: "center",
+    alignItems: "center",
     gap: 12,
   },
   errorText: {
     fontSize: 16,
-    color: '#20263A',
+    color: COLORS.textPrimary,
   },
   topBar: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
     marginBottom: 14,
   },
+  backRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+  },
   linkText: {
-    color: '#3157D5',
+    color: COLORS.primary,
     fontSize: 15,
-    fontWeight: '600',
+    fontWeight: "600",
   },
   title: {
     fontSize: 28,
-    fontWeight: 'bold',
-    color: '#20263A',
+    fontWeight: "bold",
+    color: COLORS.textPrimary,
   },
   subtitle: {
     fontSize: 14,
-    color: '#858B9C',
+    color: COLORS.textSecondary,
     marginTop: 6,
     marginBottom: 22,
   },
   bold: {
-    fontWeight: '700',
-    color: '#20263A',
+    fontWeight: "700",
+    color: COLORS.textPrimary,
   },
   section: {
     marginBottom: 22,
   },
   sectionTitle: {
     fontSize: 14,
-    fontWeight: '700',
-    color: '#20263A',
+    fontWeight: "700",
+    color: COLORS.textPrimary,
     marginBottom: 10,
   },
   sectionTitleNoMargin: {
     fontSize: 14,
-    fontWeight: '700',
-    color: '#20263A',
+    fontWeight: "700",
+    color: COLORS.textPrimary,
   },
   chipsWrap: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
+    flexDirection: "row",
+    flexWrap: "wrap",
     gap: 8,
   },
   chip: {
-    backgroundColor: '#E9EDFA',
+    backgroundColor: COLORS.primarySoft,
     paddingHorizontal: 12,
     paddingVertical: 6,
     borderRadius: 20,
   },
   chipText: {
-    color: '#3157D5',
-    fontWeight: '600',
+    color: COLORS.primary,
+    fontWeight: "600",
     fontSize: 13,
   },
   switcher: {
-    flexDirection: 'row',
-    backgroundColor: '#ECEEF3',
+    flexDirection: "row",
+    backgroundColor: COLORS.switcherTrack,
     padding: 4,
     borderRadius: 12,
     marginBottom: 22,
@@ -266,130 +339,130 @@ const styles = StyleSheet.create({
     flex: 1,
     paddingVertical: 10,
     borderRadius: 9,
-    alignItems: 'center',
+    alignItems: "center",
   },
   switchBtnActive: {
-    backgroundColor: '#FFFFFF',
+    backgroundColor: COLORS.surface,
   },
   switchText: {
     fontSize: 14,
-    fontWeight: '600',
-    color: '#5B6275',
+    fontWeight: "600",
+    color: COLORS.textMuted,
   },
   switchTextActive: {
-    color: '#3157D5',
-    fontWeight: '700',
+    color: COLORS.primary,
+    fontWeight: "700",
   },
   inputRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     gap: 10,
   },
   input: {
     flex: 1,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: COLORS.surface,
     borderWidth: 1,
-    borderColor: '#DCE1EF',
+    borderColor: COLORS.borderInput,
     borderRadius: 12,
     paddingHorizontal: 14,
     paddingVertical: 11,
     fontSize: 15,
-    color: '#20263A',
+    color: COLORS.textPrimary,
   },
   addBtn: {
-    backgroundColor: '#3157D5',
+    backgroundColor: COLORS.primary,
     paddingHorizontal: 15,
     paddingVertical: 11,
     borderRadius: 12,
   },
   addBtnText: {
-    color: '#FFFFFF',
-    fontWeight: '700',
+    color: COLORS.textWhite,
+    fontWeight: "700",
     fontSize: 14,
   },
   qrView: {
     gap: 16,
   },
   qrBlock: {
-    alignItems: 'center',
-    backgroundColor: '#FFFFFF',
+    alignItems: "center",
+    backgroundColor: COLORS.surface,
     borderRadius: 16,
     padding: 18,
     borderWidth: 1,
-    borderColor: '#ECEEF3',
+    borderColor: COLORS.border,
   },
   mutedHint: {
     fontSize: 12,
-    color: '#858B9C',
-    textAlign: 'center',
+    color: COLORS.textSecondary,
+    textAlign: "center",
     marginBottom: 14,
   },
   mutedHintLeft: {
     fontSize: 12,
-    color: '#858B9C',
+    color: COLORS.textSecondary,
     marginTop: 3,
   },
   qrBox: {
     width: 156,
     height: 156,
     borderRadius: 16,
-    backgroundColor: '#F8F9FC',
+    backgroundColor: COLORS.background,
     borderWidth: 1,
-    borderColor: '#DCE1EF',
-    justifyContent: 'center',
-    alignItems: 'center',
+    borderColor: COLORS.borderInput,
+    justifyContent: "center",
+    alignItems: "center",
     padding: 12,
   },
   qrTitle: {
     fontSize: 14,
-    fontWeight: '700',
-    color: '#20263A',
-    textAlign: 'center',
+    fontWeight: "700",
+    color: COLORS.textPrimary,
+    textAlign: "center",
   },
   qrCode: {
     fontSize: 12,
-    fontWeight: '700',
-    color: '#3157D5',
+    fontWeight: "700",
+    color: COLORS.primary,
     marginTop: 8,
   },
   scanBlock: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
     gap: 12,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: COLORS.surface,
     borderRadius: 16,
     padding: 16,
     borderWidth: 1,
-    borderColor: '#ECEEF3',
+    borderColor: COLORS.border,
   },
   scanBtn: {
-    backgroundColor: '#E9EDFA',
+    backgroundColor: COLORS.primarySoft,
     paddingHorizontal: 16,
     paddingVertical: 10,
     borderRadius: 10,
   },
   scanBtnText: {
-    color: '#3157D5',
-    fontWeight: '700',
+    color: COLORS.primary,
+    fontWeight: "700",
     fontSize: 13,
   },
   footer: {
     padding: 20,
     paddingTop: 12,
-    backgroundColor: '#F8F9FC',
+    backgroundColor: COLORS.background,
     borderTopWidth: 1,
-    borderTopColor: '#ECEEF3',
+    borderTopColor: COLORS.border,
   },
   primaryBtn: {
-    backgroundColor: '#3157D5',
+    backgroundColor: COLORS.primary,
     paddingVertical: 16,
     borderRadius: 14,
-    alignItems: 'center',
+    alignItems: "center",
   },
   primaryBtnText: {
-    color: '#FFFFFF',
+    color: COLORS.textWhite,
     fontSize: 16,
-    fontWeight: 'bold',
+    fontWeight: "bold",
   },
 });

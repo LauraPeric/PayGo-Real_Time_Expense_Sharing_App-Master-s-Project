@@ -1,18 +1,19 @@
-import { useState, useEffect } from 'react';
-import { View, Text, StyleSheet } from 'react-native';
-import { NavigationContainer } from '@react-navigation/native';
-import { createNativeStackNavigator } from '@react-navigation/native-stack';
-import { SafeAreaProvider } from 'react-native-safe-area-context';
-import { StatusBar } from 'expo-status-bar';
+import { useState, useEffect } from "react";
+import { View, Text, StyleSheet } from "react-native";
+import { NavigationContainer } from "@react-navigation/native";
+import { createNativeStackNavigator } from "@react-navigation/native-stack";
+import { SafeAreaProvider } from "react-native-safe-area-context";
+import { StatusBar } from "expo-status-bar";
 
-import { AuthProvider, useAuth } from './src/context/AuthContext';
-import { TripsProvider } from './src/context/TripsContext';
-import WelcomeScreen from './src/screens/WelcomeScreen';
-import AuthScreen from './src/screens/AuthScreen';
-import MainTabNavigator from './src/navigation/MainTabNavigator';
-import TripDetailsScreen from './src/screens/TripDetailsScreen';
-import AddMembersScreen from './src/screens/AddMembersScreen';
-import GroupSettingsScreen from './src/screens/GroupSettingsScreen';
+import { AuthProvider, useAuth } from "./src/context/AuthContext";
+import { TripsProvider } from "./src/context/TripsContext";
+import { COLORS } from "./src/constants/colors";
+import WelcomeScreen from "./src/screens/WelcomeScreen";
+import AuthScreen from "./src/screens/AuthScreen";
+import MainTabNavigator from "./src/navigation/MainTabNavigator";
+import TripDetailsScreen from "./src/screens/TripDetailsScreen";
+import AddMembersScreen from "./src/screens/AddMembersScreen";
+import GroupSettingsScreen from "./src/screens/GroupSettingsScreen";
 
 const Stack = createNativeStackNavigator();
 
@@ -72,13 +73,13 @@ export default function App() {
 const styles = StyleSheet.create({
   splashContainer: {
     flex: 1,
-    backgroundColor: '#3157D5',
-    justifyContent: 'center',
-    alignItems: 'center',
+    backgroundColor: COLORS.primary,
+    justifyContent: "center",
+    alignItems: "center",
   },
   splashLogo: {
     fontSize: 42,
-    fontWeight: 'bold',
-    color: '#FFFFFF',
+    fontWeight: "bold",
+    color: COLORS.textWhite,
   },
 });

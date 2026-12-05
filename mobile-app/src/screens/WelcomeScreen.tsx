@@ -1,5 +1,6 @@
-import { StyleSheet, Text, View, TouchableOpacity } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { StyleSheet, Text, View, TouchableOpacity } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { COLORS } from "../constants/colors";
 
 export default function WelcomeScreen({ navigation }: any) {
   return (
@@ -17,14 +18,14 @@ export default function WelcomeScreen({ navigation }: any) {
       <View style={styles.buttonContainer}>
         <TouchableOpacity
           style={styles.primaryButton}
-          onPress={() => navigation.navigate('Auth', { mode: 'register' })}
+          onPress={() => navigation.navigate("Auth", { mode: "register" })}
         >
           <Text style={styles.primaryButtonText}>Registracija</Text>
         </TouchableOpacity>
 
         <TouchableOpacity
           style={styles.secondaryButton}
-          onPress={() => navigation.navigate('Auth', { mode: 'login' })}
+          onPress={() => navigation.navigate("Auth", { mode: "login" })}
         >
           <Text style={styles.secondaryButtonText}>Prijava</Text>
         </TouchableOpacity>
@@ -36,23 +37,23 @@ export default function WelcomeScreen({ navigation }: any) {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#F8F9FC',
-    justifyContent: 'space-between',
+    backgroundColor: COLORS.background,
+    justifyContent: "space-between",
     padding: 24,
   },
   centerContent: {
     flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
+    justifyContent: "center",
+    alignItems: "center",
     paddingHorizontal: 20,
   },
   logoCircle: {
     width: 90,
     height: 90,
     borderRadius: 45,
-    backgroundColor: '#E9EDFA',
-    justifyContent: 'center',
-    alignItems: 'center',
+    backgroundColor: COLORS.primarySoft,
+    justifyContent: "center",
+    alignItems: "center",
     marginBottom: 20,
   },
   logoEmoji: {
@@ -60,14 +61,14 @@ const styles = StyleSheet.create({
   },
   logoText: {
     fontSize: 38,
-    fontWeight: 'bold',
-    color: '#3157D5',
+    fontWeight: "bold",
+    color: COLORS.primary,
     marginBottom: 12,
   },
   tagline: {
     fontSize: 15,
-    color: '#858B9C',
-    textAlign: 'center',
+    color: COLORS.textSecondary,
+    textAlign: "center",
     lineHeight: 22,
   },
   buttonContainer: {
@@ -75,27 +76,27 @@ const styles = StyleSheet.create({
     marginBottom: 20,
   },
   primaryButton: {
-    backgroundColor: '#3157D5',
+    backgroundColor: COLORS.primary,
     paddingVertical: 16,
     borderRadius: 14,
-    alignItems: 'center',
+    alignItems: "center",
   },
   primaryButtonText: {
-    color: '#FFFFFF',
+    color: COLORS.textWhite,
     fontSize: 16,
-    fontWeight: 'bold',
+    fontWeight: "bold",
   },
   secondaryButton: {
-    backgroundColor: '#FFFFFF',
+    backgroundColor: COLORS.surface,
     paddingVertical: 16,
     borderRadius: 14,
-    alignItems: 'center',
+    alignItems: "center",
     borderWidth: 1,
-    borderColor: '#DCE1EF',
+    borderColor: COLORS.borderInput,
   },
   secondaryButtonText: {
-    color: '#3157D5',
+    color: COLORS.primary,
     fontSize: 16,
-    fontWeight: 'bold',
+    fontWeight: "bold",
   },
 });

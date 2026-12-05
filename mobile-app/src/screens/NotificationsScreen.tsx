@@ -1,9 +1,10 @@
-import { StyleSheet, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { StyleSheet, Text, View } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { COLORS } from "../constants/colors";
 
 export default function NotificationsScreen() {
   return (
-    <SafeAreaView style={styles.container} edges={['top']}>
+    <SafeAreaView style={styles.container} edges={["top"]}>
       <Text style={styles.title}>Obavijesti</Text>
       <Text style={styles.subtitle}>
         Ovdje će se prikazivati tvoje obavijesti.
@@ -20,29 +21,29 @@ export default function NotificationsScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#F8F9FC',
+    backgroundColor: COLORS.background,
     padding: 24,
   },
   title: {
     fontSize: 28,
-    fontWeight: 'bold',
-    color: '#20263A',
+    fontWeight: "bold",
+    color: COLORS.textPrimary,
   },
   subtitle: {
-    color: '#858B9C',
+    color: COLORS.textSecondary,
     marginTop: 8,
   },
   empty: {
     flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
+    justifyContent: "center",
+    alignItems: "center",
   },
   icon: {
     fontSize: 50,
     marginBottom: 15,
   },
   message: {
-    color: '#858B9C',
+    color: COLORS.textSecondary,
     fontSize: 15,
   },
 });

@@ -1,9 +1,10 @@
-import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import HomeScreen from '../screens/HomeScreen';
-import NotificationsScreen from '../screens/NotificationsScreen';
-import ProfileScreen from '../screens/ProfileScreen';
+import { COLORS } from "../constants/colors";
+import HomeScreen from "../screens/HomeScreen";
+import NotificationsScreen from "../screens/NotificationsScreen";
+import ProfileScreen from "../screens/ProfileScreen";
 
 const Tab = createBottomTabNavigator();
 
@@ -14,18 +15,18 @@ export default function MainTabNavigator() {
     <Tab.Navigator
       screenOptions={{
         headerShown: false,
-        tabBarActiveTintColor: '#3157D5',
-        tabBarInactiveTintColor: '#9298A8',
+        tabBarActiveTintColor: COLORS.primary,
+        tabBarInactiveTintColor: COLORS.textSubtle,
         tabBarStyle: {
           height: 70 + (insets.bottom > 0 ? insets.bottom : 15),
-          backgroundColor: '#FFFFFF',
-          borderTopColor: '#ECEEF3',
+          backgroundColor: COLORS.surface,
+          borderTopColor: COLORS.border,
           paddingTop: -2,
           paddingBottom: insets.bottom > 0 ? insets.bottom : 10,
         },
         tabBarLabelStyle: {
           fontSize: 13,
-          fontWeight: '800',
+          fontWeight: "800",
         },
       }}
     >
@@ -46,8 +47,6 @@ export default function MainTabNavigator() {
         component={NotificationsScreen}
         options={{ tabBarIcon: () => null }}
       />
-
-     
     </Tab.Navigator>
   );
 }

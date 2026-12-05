@@ -15,6 +15,8 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTrips } from '../context/TripsContext';
 import { useAuth } from '../context/AuthContext';
 import { ChatMessage, ReceiptSource } from '../types/index';
+import { COLORS } from '../constants/colors';
+import { Ionicons } from '@expo/vector-icons';
 
 const getImagePicker = () => {
   try {
@@ -164,7 +166,7 @@ export default function TripDetailsScreen({ route, navigation }: any) {
           style={styles.backBtn}
           activeOpacity={0.75}
         >
-          <Text style={styles.backText}>←</Text>
+          <Ionicons name="arrow-back" size={22} color={COLORS.textChat} />
         </TouchableOpacity>
 
         <TouchableOpacity
@@ -176,7 +178,8 @@ export default function TripDetailsScreen({ route, navigation }: any) {
             {trip.name}
           </Text>
           <Text style={styles.groupSub}>
-            {trip.members.length} {trip.members.length === 1 ? 'član' : 'članova'}
+            {trip.members.length}{' '}
+            {trip.members.length === 1 ? 'član' : 'članova'}
           </Text>
         </TouchableOpacity>
 
@@ -185,7 +188,11 @@ export default function TripDetailsScreen({ route, navigation }: any) {
           activeOpacity={0.8}
           onPress={() => navigation.navigate('GroupSettings', { tripId: trip.id })}
         >
-          <Text style={styles.settingsBtnText}>Postavke</Text>
+          <Ionicons
+            name="ellipsis-horizontal"
+            size={20}
+            color={COLORS.primary}
+          />
         </TouchableOpacity>
       </View>
 
@@ -210,14 +217,16 @@ export default function TripDetailsScreen({ route, navigation }: any) {
             renderItem={renderMessage}
             contentContainerStyle={styles.feedContent}
             showsVerticalScrollIndicator={false}
-            onContentSizeChange={() => listRef.current?.scrollToEnd({ animated: false })}
+            onContentSizeChange={() =>
+              listRef.current?.scrollToEnd({ animated: false })
+            }
           />
         )}
 
         {/* status obrade slike */}
         {isReviewingImage && (
           <View style={styles.aiStatusBar}>
-            <ActivityIndicator size="small" color="#3157D5" />
+            <ActivityIndicator size="small" color={COLORS.primary} />
             <Text style={styles.aiStatusText}>AI pregledava sliku...</Text>
           </View>
         )}
@@ -243,7 +252,6 @@ export default function TripDetailsScreen({ route, navigation }: any) {
           </View>
         )}
 
-        {/* donja traka za unos poruke */}
         <View style={styles.composerWrapper}>
           <TouchableOpacity
             style={[
@@ -267,7 +275,7 @@ export default function TripDetailsScreen({ route, navigation }: any) {
           <TextInput
             style={styles.input}
             placeholder="Poruka..."
-            placeholderTextColor="#9AA1B2"
+            placeholderTextColor={COLORS.textPlaceholder}
             value={messageText}
             onChangeText={setMessageText}
             onFocus={() => setIsAttachMenuOpen(false)}
@@ -275,12 +283,12 @@ export default function TripDetailsScreen({ route, navigation }: any) {
           />
 
           <TouchableOpacity
-            style={[styles.sendCircleBtn, !canSend && styles.sendCircleBtnDisabled]}
+            style={[styles.sendBtn, !canSend && styles.sendBtnDisabled]}
             activeOpacity={0.85}
             disabled={!canSend}
             onPress={handleSend}
           >
-            <Text style={styles.sendArrowText}>↑</Text>
+            <Ionicons name="arrow-up" size={20} color={COLORS.textWhite} />
           </TouchableOpacity>
         </View>
       </KeyboardAvoidingView>
@@ -291,7 +299,7 @@ export default function TripDetailsScreen({ route, navigation }: any) {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#F5F7FB',
+    backgroundColor: COLORS.backgroundChat,
   },
   flex: {
     flex: 1,
@@ -304,10 +312,10 @@ const styles = StyleSheet.create({
   },
   errorText: {
     fontSize: 16,
-    color: '#1E2436',
+    color: COLORS.textChat,
   },
   linkText: {
-    color: '#3157D5',
+    color: COLORS.primary,
     fontSize: 15,
     fontWeight: '600',
   },
@@ -317,9 +325,9 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     paddingHorizontal: 14,
     paddingVertical: 12,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: COLORS.surface,
     borderBottomWidth: 1,
-    borderBottomColor: '#E8ECF4',
+    borderBottomColor: COLORS.borderChat,
     gap: 10,
   },
   backBtn: {
@@ -329,34 +337,26 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
   },
-  backText: {
-    fontSize: 20,
-    color: '#1E2436',
-    fontWeight: '600',
-  },
   headerCenter: {
     flex: 1,
   },
   groupTitle: {
     fontSize: 17,
     fontWeight: '700',
-    color: '#1E2436',
+    color: COLORS.textChat,
   },
   groupSub: {
     fontSize: 12,
-    color: '#7E869A',
+    color: COLORS.textMeta,
     marginTop: 1,
   },
   settingsBtn: {
-    backgroundColor: '#EEF2FF',
-    paddingHorizontal: 12,
-    paddingVertical: 7,
-    borderRadius: 10,
-  },
-  settingsBtnText: {
-    color: '#3157D5',
-    fontSize: 12.5,
-    fontWeight: '700',
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: COLORS.primaryTint,
+    justifyContent: 'center',
+    alignItems: 'center',
   },
   emptyFeed: {
     flex: 1,
@@ -367,12 +367,12 @@ const styles = StyleSheet.create({
   emptyTitle: {
     fontSize: 16,
     fontWeight: '700',
-    color: '#1E2436',
+    color: COLORS.textChat,
     marginBottom: 4,
   },
   emptyHint: {
     fontSize: 13,
-    color: '#7E869A',
+    color: COLORS.textMeta,
     textAlign: 'center',
     lineHeight: 19,
   },
@@ -398,37 +398,37 @@ const styles = StyleSheet.create({
     paddingVertical: 9,
   },
   bubbleMine: {
-    backgroundColor: '#3157D5',
+    backgroundColor: COLORS.primary,
     borderBottomRightRadius: 5,
   },
   bubbleOther: {
-    backgroundColor: '#FFFFFF',
+    backgroundColor: COLORS.surface,
     borderWidth: 1,
-    borderColor: '#E8ECF4',
+    borderColor: COLORS.borderChat,
     borderBottomLeftRadius: 5,
   },
   senderName: {
     fontSize: 11,
     fontWeight: '700',
-    color: '#3157D5',
+    color: COLORS.primary,
     marginBottom: 2,
   },
   messageText: {
     fontSize: 14.5,
-    color: '#1E2436',
+    color: COLORS.textChat,
     lineHeight: 20,
   },
   messageTextMine: {
-    color: '#FFFFFF',
+    color: COLORS.textWhite,
   },
   timeText: {
     fontSize: 10,
-    color: '#8E95A7',
+    color: COLORS.textTime,
     marginTop: 3,
     alignSelf: 'flex-end',
   },
   timeTextMine: {
-    color: 'rgba(255, 255, 255, 0.78)',
+    color: COLORS.textTimeMine,
   },
   aiStatusBar: {
     flexDirection: 'row',
@@ -436,35 +436,35 @@ const styles = StyleSheet.create({
     gap: 8,
     paddingHorizontal: 16,
     paddingVertical: 8,
-    backgroundColor: '#EEF2FF',
+    backgroundColor: COLORS.primaryTint,
     borderTopWidth: 1,
-    borderTopColor: '#DCE4FF',
+    borderTopColor: COLORS.primaryBorderSoft,
   },
   aiStatusText: {
     fontSize: 12.5,
     fontWeight: '600',
-    color: '#3157D5',
+    color: COLORS.primary,
   },
   attachSheet: {
     flexDirection: 'row',
     gap: 10,
     paddingHorizontal: 14,
     paddingVertical: 10,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: COLORS.surface,
     borderTopWidth: 1,
-    borderTopColor: '#E8ECF4',
+    borderTopColor: COLORS.borderChat,
   },
   attachOption: {
     flex: 1,
-    backgroundColor: '#F4F6FB',
+    backgroundColor: COLORS.surfaceSoft,
     borderWidth: 1,
-    borderColor: '#DCE2EE',
+    borderColor: COLORS.borderAttach,
     borderRadius: 12,
     paddingVertical: 10,
     alignItems: 'center',
   },
   attachOptionText: {
-    color: '#2B3550',
+    color: COLORS.textSlate,
     fontSize: 13,
     fontWeight: '700',
   },
@@ -473,9 +473,9 @@ const styles = StyleSheet.create({
     alignItems: 'flex-end',
     paddingHorizontal: 12,
     paddingVertical: 10,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: COLORS.surface,
     borderTopWidth: 1,
-    borderTopColor: '#E8ECF4',
+    borderTopColor: COLORS.borderChat,
     gap: 8,
   },
   plusBtn: {
@@ -483,54 +483,48 @@ const styles = StyleSheet.create({
     height: 36,
     borderRadius: 18,
     borderWidth: 1.5,
-    borderColor: '#B8C4E6',
-    backgroundColor: '#FFFFFF',
+    borderColor: COLORS.borderPlus,
+    backgroundColor: COLORS.surface,
     justifyContent: 'center',
     alignItems: 'center',
     marginBottom: 1,
   },
   plusBtnActive: {
-    backgroundColor: '#EEF2FF',
-    borderColor: '#3157D5',
+    backgroundColor: COLORS.primaryTint,
+    borderColor: COLORS.primary,
   },
   plusText: {
     fontSize: 21,
     lineHeight: 23,
-    color: '#5B6787',
+    color: COLORS.textPlus,
     fontWeight: '500',
   },
   plusTextActive: {
-    color: '#3157D5',
+    color: COLORS.primary,
   },
   input: {
     flex: 1,
     minHeight: 38,
     maxHeight: 100,
-    backgroundColor: '#F8F9FC',
+    backgroundColor: COLORS.background,
     borderWidth: 1,
-    borderColor: '#E2E7F0',
+    borderColor: COLORS.borderComposerInput,
     borderRadius: 20,
     paddingHorizontal: 14,
     paddingVertical: 8,
     fontSize: 14.5,
-    color: '#1E2436',
+    color: COLORS.textChat,
   },
-  sendCircleBtn: {
+  sendBtn: {
     width: 36,
     height: 36,
     borderRadius: 18,
-    backgroundColor: '#3157D5',
+    backgroundColor: COLORS.primary,
     justifyContent: 'center',
     alignItems: 'center',
     marginBottom: 1,
   },
-  sendCircleBtnDisabled: {
-    backgroundColor: '#B8C5EC',
-  },
-  sendArrowText: {
-    color: '#FFFFFF',
-    fontSize: 18,
-    fontWeight: '700',
-    lineHeight: 20,
+  sendBtnDisabled: {
+    backgroundColor: COLORS.primaryDisabled,
   },
 });
