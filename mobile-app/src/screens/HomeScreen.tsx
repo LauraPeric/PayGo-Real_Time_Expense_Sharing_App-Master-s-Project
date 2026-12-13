@@ -12,12 +12,16 @@ import {
   Dimensions,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { Ionicons } from "@expo/vector-icons";
+import { CameraView, useCameraPermissions } from "expo-camera";
 import { useTrips } from "../context/TripsContext";
 import { Trip, Currency } from "../types/index";
 import { COLORS } from "../constants/colors";
 
 const CURRENCIES: Currency[] = ["EUR", "USD"];
 const ACTION_WIDTH = 164;
+
+type ModalTab = "create" | "join";
 
 function SwipeableTripCard({
   item,
@@ -96,14 +100,22 @@ function SwipeableTripCard({
 }
 
 export default function HomeScreen({ navigation }: any) {
-  const { trips, archiveTrip, deleteTrip } = useTrips();
+  const { trips, archiveTrip, deleteTrip, addMemberToTrip } = useTrips();
+
+  const [permission, requestPermission] = useCameraPermissions();
 
   const [showArchived, setShowArchived] = useState(false);
   const [modalVisible, setModalVisible] = useState(false);
+  const [modalTab, setModalTab] = useState<ModalTab>("create");
+
   const [tripName, setTripName] = useState("");
   const [description, setDescription] = useState("");
   const [currency, setCurrency] = useState<Currency>("EUR");
   const [dropdownOpen, setDropdownOpen] = useState(false);
+
+  const [joinCode, setJoinCode] = useState("");
+  const [scannerModalVisible, setScannerModalVisible] = useState(false);
+  const [scannedLocked, setScannedLocked] = useState(false);
 
   const visibleTrips = useMemo(
     () => trips.filter((t) => Boolean(t.archived) === showArchived),
@@ -131,8 +143,67 @@ export default function HomeScreen({ navigation }: any) {
     navigation.navigate("AddMembers", { draftTrip: draft });
   };
 
+  const handleJoinByCode = (rawCode?: string) => {
+    const code = (rawCode ?? joinCode).trim().replace(/^#/, "");
+    if (!code) {
+      Alert.alert("Greška", "Unesi kod grupe ili skeniraj QR kod.");
+      return;
+    }
+
+    const foundTrip = trips.find(
+      (t) =>
+        t.id === code ||
+        String(t.id).slice(-6).toLowerCase() === code.toLowerCase(),
+    );
+
+    if (!foundTrip) {
+      Alert.alert("Info", "Grupa s tim kodom nije pronađena.");
+      return;
+    }
+
+    if (typeof addMemberToTrip === "function") {
+      addMemberToTrip(foundTrip.id, "ja");
+    }
+
+    setJoinCode("");
+    setScannedLocked(false);
+    setScannerModalVisible(false);
+    setModalVisible(false);
+    navigation.navigate("TripDetails", { tripId: foundTrip.id });
+  };
+
+  const handleOpenScanner = async () => {
+    setScannedLocked(false);
+    if (!permission?.granted) {
+      await requestPermission();
+    }
+    setScannerModalVisible(true);
+  };
+
+  const handleBarcodeScanned = ({ data }: { data?: string }) => {
+    if (scannedLocked || !data) return;
+    setScannedLocked(true);
+
+    let extracted = data.trim();
+    try {
+      const parsed = JSON.parse(extracted);
+      if (parsed?.tripId) extracted = String(parsed.tripId);
+      else if (parsed?.code) extracted = String(parsed.code);
+    } catch {
+      // ako nije JSON, koristi direktno očitan tekst ili zadnji segment URL-a
+      if (extracted.includes("/")) {
+        const parts = extracted.split("/").filter(Boolean);
+        if (parts.length > 0) extracted = parts[parts.length - 1];
+      }
+    }
+
+    setJoinCode(extracted);
+    handleJoinByCode(extracted);
+  };
+
   const closeModal = () => {
     setDropdownOpen(false);
+    setModalTab("create");
     setModalVisible(false);
   };
 
@@ -224,12 +295,15 @@ export default function HomeScreen({ navigation }: any) {
 
       <TouchableOpacity
         style={styles.addButton}
-        onPress={() => setModalVisible(true)}
+        onPress={() => {
+          setModalTab("create");
+          setModalVisible(true);
+        }}
       >
         <Text style={styles.addButtonText}>+</Text>
       </TouchableOpacity>
 
-      {/* kreiranje novog chata */}
+      {/* kreiranje nove grupe ili pridruživanje postojećoj */}
       <Modal
         visible={modalVisible}
         animationType="slide"
@@ -238,85 +312,235 @@ export default function HomeScreen({ navigation }: any) {
       >
         <View style={styles.modalOverlay}>
           <View style={styles.modalContent}>
-            <Text style={styles.modalTitle}>Novo putovanje</Text>
-            <Text style={styles.modalSubtitle}>
-              Unesi osnovne podatke i dodaj članove — grupa se kreira kad
-              nastaviš u chat.
-            </Text>
-
-            <Text style={styles.label}>Naziv putovanja / grupe</Text>
-            <TextInput
-              style={styles.input}
-              placeholder="npr. Zimovanje na Jahorini"
-              placeholderTextColor={COLORS.textHint}
-              value={tripName}
-              onChangeText={setTripName}
-            />
-
-            <Text style={styles.label}>Opis</Text>
-            <TextInput
-              style={styles.input}
-              placeholder="npr. Vikend ekipa, apartman i ski pass"
-              placeholderTextColor={COLORS.textHint}
-              value={description}
-              onChangeText={setDescription}
-            />
-
-            <Text style={styles.label}>Valuta</Text>
-            <View style={styles.dropdownWrapper}>
+            <View style={styles.modalSwitcher}>
               <TouchableOpacity
-                style={styles.dropdownButton}
-                onPress={() => setDropdownOpen((prev) => !prev)}
-                activeOpacity={0.8}
+                style={[
+                  styles.modalTabBtn,
+                  modalTab === "create" && styles.modalTabBtnActive,
+                ]}
+                onPress={() => {
+                  setDropdownOpen(false);
+                  setModalTab("create");
+                }}
               >
-                <Text style={styles.dropdownSelectedText}>{currency}</Text>
-                <Text style={styles.dropdownArrow}>
-                  {dropdownOpen ? "▲" : "▼"}
+                <Text
+                  style={[
+                    styles.modalTabText,
+                    modalTab === "create" && styles.modalTabTextActive,
+                  ]}
+                >
+                  Nova grupa
                 </Text>
               </TouchableOpacity>
 
-              {dropdownOpen && (
-                <View style={styles.dropdownMenu}>
-                  {CURRENCIES.map((curr) => (
-                    <TouchableOpacity
-                      key={curr}
-                      style={[
-                        styles.dropdownOption,
-                        currency === curr && styles.dropdownOptionActive,
-                      ]}
-                      onPress={() => {
-                        setCurrency(curr);
-                        setDropdownOpen(false);
-                      }}
-                    >
-                      <Text
-                        style={[
-                          styles.dropdownOptionText,
-                          currency === curr && styles.dropdownOptionTextActive,
-                        ]}
-                      >
-                        {curr === "EUR" ? "EUR (€)" : "USD ($)"}
-                      </Text>
-                    </TouchableOpacity>
-                  ))}
-                </View>
-              )}
+              <TouchableOpacity
+                style={[
+                  styles.modalTabBtn,
+                  modalTab === "join" && styles.modalTabBtnActive,
+                ]}
+                onPress={() => {
+                  setDropdownOpen(false);
+                  setModalTab("join");
+                }}
+              >
+                <Text
+                  style={[
+                    styles.modalTabText,
+                    modalTab === "join" && styles.modalTabTextActive,
+                  ]}
+                >
+                  Pridruži se
+                </Text>
+              </TouchableOpacity>
             </View>
 
-            <View style={styles.modalButtons}>
-              <TouchableOpacity
-                style={styles.cancelButton}
-                onPress={closeModal}
-              >
-                <Text style={styles.cancelButtonText}>Odustani</Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                style={styles.saveButton}
-                onPress={handleStartDraftTrip}
-              >
-                <Text style={styles.saveButtonText}>Dalje</Text>
-              </TouchableOpacity>
-            </View>
+            {modalTab === "create" ? (
+              <>
+                <Text style={styles.modalTitle}>Novo putovanje</Text>
+                <Text style={styles.modalSubtitle}>
+                  Unesi podatke za novu grupu.
+                </Text>
+
+                <Text style={styles.label}>Naziv putovanja / grupe</Text>
+                <TextInput
+                  style={styles.input}
+                  placeholder="npr. Zimovanje na Jahorini"
+                  placeholderTextColor={COLORS.textHint}
+                  value={tripName}
+                  onChangeText={setTripName}
+                />
+
+                <Text style={styles.label}>Opis</Text>
+                <TextInput
+                  style={styles.input}
+                  placeholder="npr. Vikend ekipa, apartman i ski pass"
+                  placeholderTextColor={COLORS.textHint}
+                  value={description}
+                  onChangeText={setDescription}
+                />
+
+                <Text style={styles.label}>Valuta</Text>
+                <View style={styles.dropdownWrapper}>
+                  <TouchableOpacity
+                    style={styles.dropdownButton}
+                    onPress={() => setDropdownOpen((prev) => !prev)}
+                    activeOpacity={0.8}
+                  >
+                    <Text style={styles.dropdownSelectedText}>{currency}</Text>
+                    <Text style={styles.dropdownArrow}>
+                      {dropdownOpen ? "▲" : "▼"}
+                    </Text>
+                  </TouchableOpacity>
+
+                  {dropdownOpen && (
+                    <View style={styles.dropdownMenu}>
+                      {CURRENCIES.map((curr) => (
+                        <TouchableOpacity
+                          key={curr}
+                          style={[
+                            styles.dropdownOption,
+                            currency === curr && styles.dropdownOptionActive,
+                          ]}
+                          onPress={() => {
+                            setCurrency(curr);
+                            setDropdownOpen(false);
+                          }}
+                        >
+                          <Text
+                            style={[
+                              styles.dropdownOptionText,
+                              currency === curr &&
+                                styles.dropdownOptionTextActive,
+                            ]}
+                          >
+                            {curr === "EUR" ? "EUR (€)" : "USD ($)"}
+                          </Text>
+                        </TouchableOpacity>
+                      ))}
+                    </View>
+                  )}
+                </View>
+
+                <View style={styles.modalButtons}>
+                  <TouchableOpacity
+                    style={styles.cancelButton}
+                    onPress={closeModal}
+                  >
+                    <Text style={styles.cancelButtonText}>Odustani</Text>
+                  </TouchableOpacity>
+                  <TouchableOpacity
+                    style={styles.saveButton}
+                    onPress={handleStartDraftTrip}
+                  >
+                    <Text style={styles.saveButtonText}>Dalje</Text>
+                  </TouchableOpacity>
+                </View>
+              </>
+            ) : (
+              <>
+                <Text style={styles.modalSubtitle}>
+                  Unesi kod grupe ili skeniraj QR kod.
+                </Text>
+
+                <Text style={styles.label}>Kod grupe</Text>
+                <View style={styles.joinInputRow}>
+                  <TextInput
+                    style={[styles.input, { flex: 1, marginBottom: 0 }]}
+                    placeholder="npr. A1B2C3"
+                    placeholderTextColor={COLORS.textHint}
+                    autoCapitalize="characters"
+                    value={joinCode}
+                    onChangeText={setJoinCode}
+                  />
+                  <TouchableOpacity
+                    style={styles.scanIconBtn}
+                    activeOpacity={0.8}
+                    onPress={handleOpenScanner}
+                  >
+                    <Ionicons
+                      name="qr-code-outline"
+                      size={22}
+                      color={COLORS.primary}
+                    />
+                  </TouchableOpacity>
+                </View>
+
+                <View style={[styles.modalButtons, { marginTop: 20 }]}>
+                  <TouchableOpacity
+                    style={styles.cancelButton}
+                    onPress={closeModal}
+                  >
+                    <Text style={styles.cancelButtonText}>Odustani</Text>
+                  </TouchableOpacity>
+                  <TouchableOpacity
+                    style={styles.saveButton}
+                    onPress={() => handleJoinByCode()}
+                  >
+                    <Text style={styles.saveButtonText}>Nastavi</Text>
+                  </TouchableOpacity>
+                </View>
+              </>
+            )}
+          </View>
+        </View>
+      </Modal>
+
+      {/* skener kamere unutar aplikacije */}
+      <Modal
+        visible={scannerModalVisible}
+        animationType="slide"
+        transparent={true}
+        onRequestClose={() => {
+          setScannedLocked(false);
+          setScannerModalVisible(false);
+        }}
+      >
+        <View style={styles.modalOverlay}>
+          <View style={styles.modalContent}>
+            <Text style={styles.modalTitle}>Skeniraj QR kod</Text>
+            <Text style={styles.modalSubtitle}>
+              Usmjeri kameru na QR kod grupe.
+            </Text>
+
+            {permission?.granted ? (
+              <View style={styles.cameraWrapper}>
+                <CameraView
+                  style={styles.cameraView}
+                  facing="back"
+                  barcodeScannerSettings={{
+                    barcodeTypes: ["qr"],
+                  }}
+                  onBarcodeScanned={handleBarcodeScanned}
+                />
+              </View>
+            ) : (
+              <View style={styles.scannerFallbackBox}>
+                <Ionicons
+                  name="camera-outline"
+                  size={40}
+                  color={COLORS.primary}
+                />
+                <Text style={styles.scannerHint}>
+                  Potrebna je dozvola za kameru za skeniranje QR koda.
+                </Text>
+                <TouchableOpacity
+                  style={styles.permissionBtn}
+                  onPress={requestPermission}
+                >
+                  <Text style={styles.permissionBtnText}>Dozvoli kameru</Text>
+                </TouchableOpacity>
+              </View>
+            )}
+
+            <TouchableOpacity
+              style={styles.cancelButton}
+              onPress={() => {
+                setScannedLocked(false);
+                setScannerModalVisible(false);
+              }}
+            >
+              <Text style={styles.cancelButtonText}>Zatvori</Text>
+            </TouchableOpacity>
           </View>
         </View>
       </Modal>
@@ -525,6 +749,31 @@ const styles = StyleSheet.create({
     padding: 24,
     paddingBottom: 36,
   },
+  modalSwitcher: {
+    flexDirection: "row",
+    backgroundColor: COLORS.switcherTrack,
+    padding: 3,
+    borderRadius: 10,
+    marginBottom: 16,
+  },
+  modalTabBtn: {
+    flex: 1,
+    paddingVertical: 7,
+    borderRadius: 8,
+    alignItems: "center",
+  },
+  modalTabBtnActive: {
+    backgroundColor: COLORS.surface,
+  },
+  modalTabText: {
+    fontSize: 13,
+    fontWeight: "600",
+    color: COLORS.textMuted,
+  },
+  modalTabTextActive: {
+    color: COLORS.primary,
+    fontWeight: "700",
+  },
   modalTitle: {
     fontSize: 22,
     fontWeight: "bold",
@@ -552,6 +801,57 @@ const styles = StyleSheet.create({
     fontSize: 15,
     color: COLORS.textPrimary,
     marginBottom: 14,
+  },
+  joinInputRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+  },
+  scanIconBtn: {
+    backgroundColor: COLORS.primarySoft,
+    width: 48,
+    height: 48,
+    borderRadius: 12,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  cameraWrapper: {
+    height: 260,
+    borderRadius: 16,
+    overflow: "hidden",
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    marginBottom: 16,
+  },
+  cameraView: {
+    flex: 1,
+  },
+  scannerFallbackBox: {
+    backgroundColor: COLORS.background,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    borderRadius: 16,
+    padding: 24,
+    alignItems: "center",
+    gap: 10,
+    marginBottom: 16,
+  },
+  scannerHint: {
+    fontSize: 13,
+    color: COLORS.textSecondary,
+    textAlign: "center",
+  },
+  permissionBtn: {
+    marginTop: 4,
+    backgroundColor: COLORS.primary,
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+    borderRadius: 10,
+  },
+  permissionBtnText: {
+    color: COLORS.textWhite,
+    fontWeight: "700",
+    fontSize: 13,
   },
   dropdownWrapper: {
     marginBottom: 18,

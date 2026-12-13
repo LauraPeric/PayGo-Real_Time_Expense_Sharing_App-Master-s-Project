@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   StyleSheet,
   Text,
@@ -14,6 +14,12 @@ import { useAuth } from "../context/AuthContext";
 import { DraftTrip } from "../types/index";
 import { COLORS } from "../constants/colors";
 import { Ionicons } from "@expo/vector-icons";
+import {
+  attachNicknameSuffix,
+  EXAMPLE_FULL_USERNAME,
+  hasNicknameSuffix,
+  normalizeUsernameInput,
+} from "../utils/username";
 
 type AddMode = "username" | "qr";
 
@@ -31,9 +37,45 @@ export default function AddMembersScreen({ route, navigation }: any) {
   const existingTrip = tripId ? trips.find((t) => t.id === tripId) : undefined;
   const isDraftMode = !existingTrip && Boolean(draftTrip?.name?.trim());
 
-  const currentUserName = user?.username || "Ti";
+  const [currentUserName, setCurrentUserName] = useState<string>(
+    normalizeUsernameInput(user?.username || "") || "korisnik",
+  );
   const [draftMembers, setDraftMembers] = useState<string[]>([currentUserName]);
   const [draftId] = useState<string>(() => Date.now().toString());
+
+  useEffect(() => {
+    let active = true;
+
+    const resolveOwnerUsername = async () => {
+      const raw = normalizeUsernameInput(user?.username || "");
+      if (!raw) return;
+
+      if (hasNicknameSuffix(raw)) {
+        if (active) {
+          setCurrentUserName(raw);
+          setDraftMembers((prev) =>
+            prev.length === 1 && prev[0] === currentUserName ? [raw] : prev,
+          );
+        }
+        return;
+      }
+
+      const full = await attachNicknameSuffix(raw);
+      if (active) {
+        setCurrentUserName(full);
+        setDraftMembers((prev) =>
+          prev.length === 1 && (prev[0] === currentUserName || prev[0] === raw)
+            ? [full]
+            : prev,
+        );
+      }
+    };
+
+    resolveOwnerUsername();
+    return () => {
+      active = false;
+    };
+  }, [user?.username]);
 
   if (!existingTrip && !isDraftMode) {
     return (
@@ -55,14 +97,14 @@ export default function AddMembersScreen({ route, navigation }: any) {
     : draftId.slice(-6);
 
   const handleAddByUsername = () => {
-    const clean = username.trim().replace(/^@/, "");
+    const clean = normalizeUsernameInput(username);
     if (!clean) {
       Alert.alert("Greška", "Unesi korisničko ime.");
       return;
     }
 
     if (membersList.includes(clean)) {
-      Alert.alert("Info", `@${clean} je već u grupi.`);
+      Alert.alert("Info", `${clean} je već u grupi.`);
       return;
     }
 
@@ -74,8 +116,8 @@ export default function AddMembersScreen({ route, navigation }: any) {
     setUsername("");
   };
 
-  const handleScanQrPlaceholder = () => {
-    const scannedUsername = `clan_${Math.floor(10 + Math.random() * 89)}`;
+  const handleScanQrPlaceholder = async () => {
+    const scannedUsername = await attachNicknameSuffix("clan");
     if (existingTrip) {
       addMemberToTrip(existingTrip.id, scannedUsername);
     } else {
@@ -83,7 +125,7 @@ export default function AddMembersScreen({ route, navigation }: any) {
         prev.includes(scannedUsername) ? prev : [...prev, scannedUsername],
       );
     }
-    Alert.alert("Dodano", `@${scannedUsername} je dodan u grupu.`);
+    Alert.alert("Dodano", `${scannedUsername} je dodan u grupu.`);
   };
 
   const handleDiscardAndBack = () => {
@@ -138,13 +180,12 @@ export default function AddMembersScreen({ route, navigation }: any) {
           <View style={styles.chipsWrap}>
             {membersList.map((member) => (
               <View key={member} style={styles.chip}>
-                <Text style={styles.chipText}>@{member}</Text>
+                <Text style={styles.chipText}>{member}</Text>
               </View>
             ))}
           </View>
         </View>
 
-        {/* switch izmedu vrste dodavanja clana */}
         <View style={styles.switcher}>
           <TouchableOpacity
             style={[
@@ -186,7 +227,7 @@ export default function AddMembersScreen({ route, navigation }: any) {
             <View style={styles.inputRow}>
               <TextInput
                 style={styles.input}
-                placeholder="npr. marko99"
+                placeholder={`npr. ${EXAMPLE_FULL_USERNAME}`}
                 placeholderTextColor={COLORS.textHint}
                 autoCapitalize="none"
                 autoCorrect={false}

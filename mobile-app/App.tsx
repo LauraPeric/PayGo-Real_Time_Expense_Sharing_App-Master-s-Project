@@ -28,7 +28,6 @@ function RootNavigator() {
     return () => clearTimeout(timer);
   }, []);
 
-  // splash screen
   if (isSplashVisible) {
     return (
       <View style={styles.splashContainer}>
@@ -37,7 +36,6 @@ function RootNavigator() {
     );
   }
 
-  // reg/login korisnika, ako vec prijavljen onda tab nav
   return (
     <NavigationContainer>
       {user ? (
@@ -78,8 +76,9 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   splashLogo: {
-    fontSize: 42,
+    fontSize: 38,
     fontWeight: "bold",
     color: COLORS.textWhite,
+    marginTop: -55,
   },
 });

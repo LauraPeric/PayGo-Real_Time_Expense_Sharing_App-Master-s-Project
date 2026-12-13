@@ -4,14 +4,14 @@ import { COLORS } from "../constants/colors";
 
 export default function WelcomeScreen({ navigation }: any) {
   return (
-    <SafeAreaView style={styles.container}>
+    <SafeAreaView style={styles.container} edges={["top", "bottom"]}>
       <View style={styles.centerContent}>
         <View style={styles.logoCircle}>
           <Text style={styles.logoEmoji}>✈️</Text>
         </View>
         <Text style={styles.logoText}>PayGo</Text>
         <Text style={styles.tagline}>
-          Jednostavno dijeli troškove putovanja i račune s prijateljima.
+          Dijeli troškove putovanja i račune s ekipom.
         </Text>
       </View>
 

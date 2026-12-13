@@ -1,4 +1,4 @@
-import { useState, useRef } from 'react';
+import { useState, useRef } from "react";
 import {
   StyleSheet,
   Text,
@@ -10,17 +10,17 @@ import {
   Platform,
   Alert,
   ActivityIndicator,
-} from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import { useTrips } from '../context/TripsContext';
-import { useAuth } from '../context/AuthContext';
-import { ChatMessage, ReceiptSource } from '../types/index';
-import { COLORS } from '../constants/colors';
-import { Ionicons } from '@expo/vector-icons';
+} from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { useTrips } from "../context/TripsContext";
+import { useAuth } from "../context/AuthContext";
+import { ChatMessage, ReceiptSource } from "../types/index";
+import { COLORS } from "../constants/colors";
+import { Ionicons } from "@expo/vector-icons";
 
 const getImagePicker = () => {
   try {
-    return require('expo-image-picker');
+    return require("expo-image-picker");
   } catch {
     return null;
   }
@@ -31,7 +31,7 @@ export default function TripDetailsScreen({ route, navigation }: any) {
   const { trips, addMessageToTrip, submitReceiptForAiReview } = useTrips();
   const { user } = useAuth();
 
-  const [messageText, setMessageText] = useState('');
+  const [messageText, setMessageText] = useState("");
   const [isAttachMenuOpen, setIsAttachMenuOpen] = useState(false);
   const [isReviewingImage, setIsReviewingImage] = useState(false);
   const listRef = useRef<FlatList<ChatMessage>>(null);
@@ -51,7 +51,7 @@ export default function TripDetailsScreen({ route, navigation }: any) {
     );
   }
 
-  const currentUserName = user?.username || 'Ti';
+  const currentUserName = user?.username || "Ti";
 
   const triggerAiImageReview = async (source: ReceiptSource) => {
     setIsAttachMenuOpen(false);
@@ -60,31 +60,32 @@ export default function TripDetailsScreen({ route, navigation }: any) {
     const ImagePicker = getImagePicker();
     if (!ImagePicker) {
       Alert.alert(
-        'AI pregled slike',
-        'Za otvaranje galerije ili kamere instaliraj expo-image-picker (npx expo install expo-image-picker).'
+        "AI pregled slike",
+        "Za otvaranje galerije ili kamere instaliraj expo-image-picker (npx expo install expo-image-picker).",
       );
       return;
     }
 
     try {
-      if (source === 'gallery') {
-        const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
+      if (source === "gallery") {
+        const permission =
+          await ImagePicker.requestMediaLibraryPermissionsAsync();
         if (!permission.granted) {
-          Alert.alert('Dozvola potrebna', 'Dopusti pristup galeriji.');
+          Alert.alert("Dozvola potrebna", "Dopusti pristup galeriji.");
           return;
         }
       } else {
         const permission = await ImagePicker.requestCameraPermissionsAsync();
         if (!permission.granted) {
-          Alert.alert('Dozvola potrebna', 'Dopusti pristup kameri.');
+          Alert.alert("Dozvola potrebna", "Dopusti pristup kameri.");
           return;
         }
       }
 
       const pickerResult =
-        source === 'gallery'
+        source === "gallery"
           ? await ImagePicker.launchImageLibraryAsync({
-              mediaTypes: ImagePicker.MediaTypeOptions?.Images ?? ['images'],
+              mediaTypes: ImagePicker.MediaTypeOptions?.Images ?? ["images"],
               quality: 0.85,
             })
           : await ImagePicker.launchCameraAsync({
@@ -99,19 +100,19 @@ export default function TripDetailsScreen({ route, navigation }: any) {
       const job = await submitReceiptForAiReview(
         trip.id,
         pickerResult.assets[0].uri,
-        source
+        source,
       );
       setIsReviewingImage(false);
 
       if (job) {
         Alert.alert(
-          'AI pregled slike',
-          `Slika (${source === 'gallery' ? 'galerija' : 'kamera'}) je poslana na AI pregled.`
+          "AI pregled slike",
+          `Slika (${source === "gallery" ? "galerija" : "kamera"}) je poslana na AI pregled.`,
         );
       }
     } catch {
       setIsReviewingImage(false);
-      Alert.alert('Greška', 'Nije uspjelo otvaranje odabira slike.');
+      Alert.alert("Greška", "Nije uspjelo otvaranje odabira slike.");
     }
   };
 
@@ -120,7 +121,7 @@ export default function TripDetailsScreen({ route, navigation }: any) {
     if (!trimmed) return;
 
     addMessageToTrip(trip.id, trimmed);
-    setMessageText('');
+    setMessageText("");
 
     setTimeout(() => {
       listRef.current?.scrollToEnd({ animated: true });
@@ -128,7 +129,7 @@ export default function TripDetailsScreen({ route, navigation }: any) {
   };
 
   const renderMessage = ({ item }: { item: ChatMessage }) => {
-    const isMine = item.sender === currentUserName || item.sender === 'Ti';
+    const isMine = item.sender === currentUserName || item.sender === "Ti";
 
     return (
       <View
@@ -158,7 +159,7 @@ export default function TripDetailsScreen({ route, navigation }: any) {
   const canSend = messageText.trim().length > 0;
 
   return (
-    <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
+    <SafeAreaView style={styles.container} edges={["top", "bottom"]}>
       {/* zaglavlje */}
       <View style={styles.header}>
         <TouchableOpacity
@@ -172,21 +173,25 @@ export default function TripDetailsScreen({ route, navigation }: any) {
         <TouchableOpacity
           style={styles.headerCenter}
           activeOpacity={0.75}
-          onPress={() => navigation.navigate('GroupSettings', { tripId: trip.id })}
+          onPress={() =>
+            navigation.navigate("GroupSettings", { tripId: trip.id })
+          }
         >
           <Text style={styles.groupTitle} numberOfLines={1}>
             {trip.name}
           </Text>
           <Text style={styles.groupSub}>
-            {trip.members.length}{' '}
-            {trip.members.length === 1 ? 'član' : 'članova'}
+            {trip.members.length}{" "}
+            {trip.members.length === 1 ? "član" : "članova"}
           </Text>
         </TouchableOpacity>
 
         <TouchableOpacity
           style={styles.settingsBtn}
           activeOpacity={0.8}
-          onPress={() => navigation.navigate('GroupSettings', { tripId: trip.id })}
+          onPress={() =>
+            navigation.navigate("GroupSettings", { tripId: trip.id })
+          }
         >
           <Ionicons
             name="ellipsis-horizontal"
@@ -198,8 +203,8 @@ export default function TripDetailsScreen({ route, navigation }: any) {
 
       <KeyboardAvoidingView
         style={styles.flex}
-        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-        keyboardVerticalOffset={Platform.OS === 'ios' ? 0 : 0}
+        behavior={Platform.OS === "ios" ? "padding" : "height"}
+        keyboardVerticalOffset={Platform.OS === "ios" ? 0 : 0}
       >
         {/* chat */}
         {trip.messages.length === 0 ? (
@@ -237,7 +242,7 @@ export default function TripDetailsScreen({ route, navigation }: any) {
             <TouchableOpacity
               style={styles.attachOption}
               activeOpacity={0.8}
-              onPress={() => triggerAiImageReview('gallery')}
+              onPress={() => triggerAiImageReview("gallery")}
             >
               <Text style={styles.attachOptionText}>Galerija</Text>
             </TouchableOpacity>
@@ -245,7 +250,7 @@ export default function TripDetailsScreen({ route, navigation }: any) {
             <TouchableOpacity
               style={styles.attachOption}
               activeOpacity={0.8}
-              onPress={() => triggerAiImageReview('camera')}
+              onPress={() => triggerAiImageReview("camera")}
             >
               <Text style={styles.attachOptionText}>Kamera</Text>
             </TouchableOpacity>
@@ -254,10 +259,7 @@ export default function TripDetailsScreen({ route, navigation }: any) {
 
         <View style={styles.composerWrapper}>
           <TouchableOpacity
-            style={[
-              styles.plusBtn,
-              isAttachMenuOpen && styles.plusBtnActive,
-            ]}
+            style={[styles.plusBtn, isAttachMenuOpen && styles.plusBtnActive]}
             activeOpacity={0.8}
             disabled={isReviewingImage}
             onPress={() => setIsAttachMenuOpen((prev) => !prev)}
@@ -274,7 +276,7 @@ export default function TripDetailsScreen({ route, navigation }: any) {
 
           <TextInput
             style={styles.input}
-            placeholder="Poruka..."
+            placeholder="Poruka"
             placeholderTextColor={COLORS.textPlaceholder}
             value={messageText}
             onChangeText={setMessageText}
@@ -306,8 +308,8 @@ const styles = StyleSheet.create({
   },
   centered: {
     flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
+    justifyContent: "center",
+    alignItems: "center",
     gap: 12,
   },
   errorText: {
@@ -317,12 +319,12 @@ const styles = StyleSheet.create({
   linkText: {
     color: COLORS.primary,
     fontSize: 15,
-    fontWeight: '600',
+    fontWeight: "600",
   },
   header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
     paddingHorizontal: 14,
     paddingVertical: 12,
     backgroundColor: COLORS.surface,
@@ -334,15 +336,15 @@ const styles = StyleSheet.create({
     width: 34,
     height: 34,
     borderRadius: 17,
-    justifyContent: 'center',
-    alignItems: 'center',
+    justifyContent: "center",
+    alignItems: "center",
   },
   headerCenter: {
     flex: 1,
   },
   groupTitle: {
     fontSize: 17,
-    fontWeight: '700',
+    fontWeight: "700",
     color: COLORS.textChat,
   },
   groupSub: {
@@ -355,25 +357,25 @@ const styles = StyleSheet.create({
     height: 36,
     borderRadius: 18,
     backgroundColor: COLORS.primaryTint,
-    justifyContent: 'center',
-    alignItems: 'center',
+    justifyContent: "center",
+    alignItems: "center",
   },
   emptyFeed: {
     flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
+    justifyContent: "center",
+    alignItems: "center",
     paddingHorizontal: 32,
   },
   emptyTitle: {
     fontSize: 16,
-    fontWeight: '700',
+    fontWeight: "700",
     color: COLORS.textChat,
     marginBottom: 4,
   },
   emptyHint: {
     fontSize: 13,
     color: COLORS.textMeta,
-    textAlign: 'center',
+    textAlign: "center",
     lineHeight: 19,
   },
   feedContent: {
@@ -383,16 +385,16 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   bubbleRow: {
-    flexDirection: 'row',
+    flexDirection: "row",
   },
   bubbleRowMine: {
-    justifyContent: 'flex-end',
+    justifyContent: "flex-end",
   },
   bubbleRowOther: {
-    justifyContent: 'flex-start',
+    justifyContent: "flex-start",
   },
   bubble: {
-    maxWidth: '78%',
+    maxWidth: "78%",
     borderRadius: 18,
     paddingHorizontal: 13,
     paddingVertical: 9,
@@ -409,7 +411,7 @@ const styles = StyleSheet.create({
   },
   senderName: {
     fontSize: 11,
-    fontWeight: '700',
+    fontWeight: "700",
     color: COLORS.primary,
     marginBottom: 2,
   },
@@ -425,14 +427,14 @@ const styles = StyleSheet.create({
     fontSize: 10,
     color: COLORS.textTime,
     marginTop: 3,
-    alignSelf: 'flex-end',
+    alignSelf: "flex-end",
   },
   timeTextMine: {
     color: COLORS.textTimeMine,
   },
   aiStatusBar: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     gap: 8,
     paddingHorizontal: 16,
     paddingVertical: 8,
@@ -442,11 +444,11 @@ const styles = StyleSheet.create({
   },
   aiStatusText: {
     fontSize: 12.5,
-    fontWeight: '600',
+    fontWeight: "600",
     color: COLORS.primary,
   },
   attachSheet: {
-    flexDirection: 'row',
+    flexDirection: "row",
     gap: 10,
     paddingHorizontal: 14,
     paddingVertical: 10,
@@ -461,16 +463,16 @@ const styles = StyleSheet.create({
     borderColor: COLORS.borderAttach,
     borderRadius: 12,
     paddingVertical: 10,
-    alignItems: 'center',
+    alignItems: "center",
   },
   attachOptionText: {
     color: COLORS.textSlate,
     fontSize: 13,
-    fontWeight: '700',
+    fontWeight: "700",
   },
   composerWrapper: {
-    flexDirection: 'row',
-    alignItems: 'flex-end',
+    flexDirection: "row",
+    alignItems: "flex-end",
     paddingHorizontal: 12,
     paddingVertical: 10,
     backgroundColor: COLORS.surface,
@@ -485,8 +487,8 @@ const styles = StyleSheet.create({
     borderWidth: 1.5,
     borderColor: COLORS.borderPlus,
     backgroundColor: COLORS.surface,
-    justifyContent: 'center',
-    alignItems: 'center',
+    justifyContent: "center",
+    alignItems: "center",
     marginBottom: 1,
   },
   plusBtnActive: {
@@ -497,7 +499,7 @@ const styles = StyleSheet.create({
     fontSize: 21,
     lineHeight: 23,
     color: COLORS.textPlus,
-    fontWeight: '500',
+    fontWeight: "500",
   },
   plusTextActive: {
     color: COLORS.primary,
@@ -520,8 +522,8 @@ const styles = StyleSheet.create({
     height: 36,
     borderRadius: 18,
     backgroundColor: COLORS.primary,
-    justifyContent: 'center',
-    alignItems: 'center',
+    justifyContent: "center",
+    alignItems: "center",
     marginBottom: 1,
   },
   sendBtnDisabled: {
